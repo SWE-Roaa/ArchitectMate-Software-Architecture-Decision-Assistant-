@@ -33,7 +33,7 @@ export default function Dashboard() {
           <div className="space-y-2 max-w-md">
             <h2 className="text-2xl font-bold tracking-tight">No analyses yet</h2>
             <p className="text-muted-foreground leading-relaxed">
-              Start evaluating your software architecture decisions using AI. Generate comprehensive Architecture Decision Records (ADRs) in minutes.
+              An AI-powered assistant that helps Solution Architects evaluate architecture decisions, understand trade-offs, and generate professional ADRs — while keeping the final decision in the architect's hands.
             </p>
           </div>
           <Link href="/new" className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-11 px-8 gap-2 mt-4 shadow-sm">

@@ -26,7 +26,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
             <Layers className="h-5 w-5" />
           </div>
-          <span className="text-lg tracking-tight">ArchAnalyzer</span>
+          <span className="text-lg tracking-tight">ArchitectMate</span>
         </Link>
         <nav className="ml-auto hidden gap-8 md:flex">
           {navItems.map((item) => (
