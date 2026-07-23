@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Architecture Pattern Analyzer"
+version = "1.0.0"
+id = "artifacts/arch-analyzer"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24598
+
+[services.development]
+run = "pnpm --filter @workspace/arch-analyzer run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/arch-analyzer", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/arch-analyzer/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24598"
+BASE_PATH = "/"

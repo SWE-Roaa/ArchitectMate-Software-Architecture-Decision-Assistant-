@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Architecture Pattern Analyzer API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: analyses
+    description: Architecture analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,108 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /analyses:
+    get:
+      operationId: listAnalyses
+      tags: [analyses]
+      summary: List all analyses
+      responses:
+        "200":
+          description: List of analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnalysisSummary"
+    post:
+      operationId: createAnalysis
+      tags: [analyses]
+      summary: Create a new architecture analysis using Gemini AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisInput"
+      responses:
+        "201":
+          description: Created analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server or AI error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /analyses/stats:
+    get:
+      operationId: getAnalysisStats
+      tags: [analyses]
+      summary: Get aggregate statistics for analyses
+      responses:
+        "200":
+          description: Analysis statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisStats"
+
+  /analyses/{id}:
+    get:
+      operationId: getAnalysis
+      tags: [analyses]
+      summary: Get a single analysis by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAnalysis
+      tags: [analyses]
+      summary: Delete an analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +138,222 @@ components:
       required:
         - status
 
+    AnalysisInput:
+      type: object
+      required:
+        - projectName
+        - projectDescription
+        - industry
+        - projectType
+        - expectedUsers
+        - teamSize
+        - budget
+        - timeToMarket
+        - scalabilityRequirement
+        - securityRequirement
+        - availabilityRequirement
+        - realtimeRequirement
+        - selectedPattern
+        - alternativePatterns
+      properties:
+        projectName:
+          type: string
+          minLength: 1
+        projectDescription:
+          type: string
+          minLength: 1
+        industry:
+          type: string
+          minLength: 1
+        projectType:
+          type: string
+          minLength: 1
+        expectedUsers:
+          type: string
+          minLength: 1
+        teamSize:
+          type: string
+          minLength: 1
+        budget:
+          type: string
+          minLength: 1
+        timeToMarket:
+          type: string
+          minLength: 1
+        scalabilityRequirement:
+          type: string
+          minLength: 1
+        securityRequirement:
+          type: string
+          minLength: 1
+        availabilityRequirement:
+          type: string
+          minLength: 1
+        realtimeRequirement:
+          type: string
+          minLength: 1
+        selectedPattern:
+          type: string
+          minLength: 1
+        alternativePatterns:
+          type: array
+          items:
+            type: string
+
+    AnalysisResult:
+      type: object
+      required:
+        - whyItFits
+        - comparisonWithAlternatives
+        - advantages
+        - disadvantages
+        - tradeoffs
+        - potentialRisks
+        - bestPractices
+        - recommendations
+        - expectedConsequences
+      properties:
+        whyItFits:
+          type: string
+        comparisonWithAlternatives:
+          type: string
+        advantages:
+          type: array
+          items:
+            type: string
+        disadvantages:
+          type: array
+          items:
+            type: string
+        tradeoffs:
+          type: array
+          items:
+            type: string
+        potentialRisks:
+          type: array
+          items:
+            type: string
+        bestPractices:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+        expectedConsequences:
+          type: array
+          items:
+            type: string
+
+    Analysis:
+      type: object
+      required:
+        - id
+        - projectName
+        - projectDescription
+        - industry
+        - projectType
+        - expectedUsers
+        - teamSize
+        - budget
+        - timeToMarket
+        - scalabilityRequirement
+        - securityRequirement
+        - availabilityRequirement
+        - realtimeRequirement
+        - selectedPattern
+        - alternativePatterns
+        - result
+        - createdAt
+      properties:
+        id:
+          type: integer
+        projectName:
+          type: string
+        projectDescription:
+          type: string
+        industry:
+          type: string
+        projectType:
+          type: string
+        expectedUsers:
+          type: string
+        teamSize:
+          type: string
+        budget:
+          type: string
+        timeToMarket:
+          type: string
+        scalabilityRequirement:
+          type: string
+        securityRequirement:
+          type: string
+        availabilityRequirement:
+          type: string
+        realtimeRequirement:
+          type: string
+        selectedPattern:
+          type: string
+        alternativePatterns:
+          type: array
+          items:
+            type: string
+        result:
+          $ref: "#/components/schemas/AnalysisResult"
+        createdAt:
+          type: string
+          format: date-time
+
+    AnalysisSummary:
+      type: object
+      required:
+        - id
+        - projectName
+        - selectedPattern
+        - industry
+        - projectType
+        - createdAt
+      properties:
+        id:
+          type: integer
+        projectName:
+          type: string
+        selectedPattern:
+          type: string
+        industry:
+          type: string
+        projectType:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    AnalysisStats:
+      type: object
+      required:
+        - total
+        - byPattern
+        - byIndustry
+        - recentCount
+      properties:
+        total:
+          type: integer
+        byPattern:
+          type: object
+          additionalProperties:
+            type: integer
+        byIndustry:
+          type: object
+          additionalProperties:
+            type: integer
+        recentCount:
+          type: integer
+
+    ApiError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
