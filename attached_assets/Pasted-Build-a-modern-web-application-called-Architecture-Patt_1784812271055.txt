@@ -1,0 +1,65 @@
+Build a modern web application called "Architecture Pattern Analyzer".
+
+This application is a decision-support tool for Solution Architects. It does NOT generate a complete system design. Instead, it helps evaluate and document software architecture decisions.
+
+The application should have a clean, modern, enterprise-style UI.
+
+Workflow:
+
+1. Project Information
+The user enters:
+- Project Name
+- Project Description
+- Industry
+- Project Type
+- Expected Number of Users
+- Team Size
+- Budget
+- Time to Market
+- Scalability Requirement
+- Security Requirement
+- Availability Requirement
+- Real-time Requirement
+
+2. Architecture Decision
+The user selects:
+- One architecture pattern (Monolith, Modular Monolith, Microservices, Event-Driven, Serverless, Layered, Clean Architecture, Hexagonal, etc.)
+- One or more alternative architecture patterns for comparison.
+
+3. Decision Analysis
+Use the Gemini API to analyze the selected architecture based on the project information.
+
+Generate:
+- Why the selected architecture fits the project
+- Comparison with the selected alternatives
+- Advantages
+- Disadvantages
+- Trade-offs
+- Potential Risks
+- Best Practices
+- Recommendations
+- Expected Consequences
+
+The analysis should sound like it was written by an experienced Solution Architect. Do not redesign the system or tell the user their decision is simply right or wrong. Instead, explain the impact of the decision.
+
+4. Generate ADR
+Generate a professional Architecture Decision Record (ADR) including:
+- Project Information
+- Selected Architecture Pattern
+- Alternatives Considered
+- Decision Summary
+- Decision Analysis
+- Risks
+- Recommendations
+- Expected Consequences
+
+Allow the user to export the ADR as a PDF.
+
+Technical requirements:
+- React + TypeScript
+- Responsive UI
+- Multi-step form
+- Modern dashboard design
+- Modular code structure
+- Use Gemini API
+- Read the Gemini API key securely from Replit Secrets (environment variables), never hardcode it.
