@@ -1,0 +1,139 @@
+Build a professional web application called "Architecture Pattern Analyzer".
+
+This application is a decision-support tool for Solution Architects. It does NOT generate a complete system design. Instead, it helps Solution Architects evaluate and document software architecture decisions.
+
+The application should have a clean, modern, enterprise-style UI inspired by professional SaaS platforms.
+
+## Technology
+
+- React + TypeScript
+- Node.js
+- Responsive design
+- Modular and reusable components
+- Clean project structure
+- PDF export for ADR reports
+- Gemini API for architecture analysis
+
+IMPORTANT:
+Do NOT ask the user for the Gemini API key.
+Automatically read the API key from Replit Secrets using:
+
+process.env.GEMINI_API_KEY
+
+The secret name is:
+GEMINI_API_KEY
+
+Never hardcode the API key.
+If the environment variable is missing, display an informative error message telling the developer to add GEMINI_API_KEY to Replit Secrets.
+
+---
+
+## Workflow
+
+### Step 1 – Project Information
+
+Create a multi-step form where the user enters:
+
+- Project Name
+- Project Description
+- Industry
+- Project Type
+- Expected Number of Users
+- Team Size
+- Budget
+- Time to Market
+- Scalability Requirement
+- Security Requirement
+- Availability Requirement
+- Real-time Requirement
+
+---
+
+### Step 2 – Architecture Decision
+
+The user selects:
+
+- One Software Architecture Pattern
+
+Examples:
+- Monolith
+- Modular Monolith
+- Microservices
+- Event-Driven Architecture
+- Serverless Architecture
+- Layered Architecture
+- Clean Architecture
+- Hexagonal Architecture
+
+The user can also select one or more alternative architecture patterns that were considered.
+
+---
+
+### Step 3 – AI Architecture Analysis
+
+Send the project information and architecture decision to the Gemini API.
+
+The AI should act as an experienced Senior Solution Architect.
+
+Generate a professional analysis including:
+
+- Why the selected architecture fits the project
+- Comparison with the selected alternatives
+- Advantages
+- Disadvantages
+- Trade-offs
+- Potential Risks
+- Best Practices
+- Recommendations
+- Expected Consequences
+
+The AI must NOT redesign the system.
+
+It must only evaluate the selected architecture decision objectively and professionally.
+
+---
+
+### Step 4 – Generate ADR
+
+Generate a professional Architecture Decision Record (ADR) containing:
+
+- Project Information
+- Selected Architecture Pattern
+- Alternatives Considered
+- Decision Summary
+- Decision Analysis
+- Trade-offs
+- Risks
+- Recommendations
+- Expected Consequences
+
+Allow the user to preview the ADR and export it as a PDF.
+
+---
+
+## UI Requirements
+
+- Modern enterprise dashboard
+- Multi-step form
+- Progress indicator
+- Professional cards
+- Icons
+- Responsive layout
+- Light theme
+- Ability to edit previous steps before generating the ADR
+- Loading animation while waiting for AI analysis
+- Error handling
+- Success messages
+
+---
+
+## Code Requirements
+
+- Clean Architecture
+- TypeScript
+- Reusable components
+- Well-organized folders
+- Proper validation
+- Loading states
+- Error handling
+- Secure API handling
