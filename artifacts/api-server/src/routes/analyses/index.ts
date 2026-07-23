@@ -90,15 +90,10 @@ router.post("/analyses", async (req, res): Promise<void> => {
     .insert(analysesTable)
     .values({
       projectName: input.projectName,
-      projectDescription: input.projectDescription,
       industry: input.industry,
-      projectType: input.projectType,
+      projectType: input.projectType ?? "",
       expectedUsers: input.expectedUsers,
-      teamSize: input.teamSize,
-      budget: input.budget,
-      timeToMarket: input.timeToMarket,
       scalabilityRequirement: input.scalabilityRequirement,
-      securityRequirement: input.securityRequirement,
       availabilityRequirement: input.availabilityRequirement,
       realtimeRequirement: input.realtimeRequirement,
       selectedPattern: input.selectedPattern,

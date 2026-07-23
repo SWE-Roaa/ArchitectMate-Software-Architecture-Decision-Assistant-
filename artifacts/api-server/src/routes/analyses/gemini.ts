@@ -24,15 +24,10 @@ export interface AnalysisResult {
 
 interface ProjectContext {
   projectName: string;
-  projectDescription: string;
   industry: string;
-  projectType: string;
+  projectType?: string;
   expectedUsers: string;
-  teamSize: string;
-  budget: string;
-  timeToMarket: string;
   scalabilityRequirement: string;
-  securityRequirement: string;
   availabilityRequirement: string;
   realtimeRequirement: string;
   selectedPattern: string;
@@ -56,15 +51,9 @@ A Solution Architect has chosen an architecture pattern for their project. Your 
 ## Project Context
 
 - **Project Name:** ${ctx.projectName}
-- **Description:** ${ctx.projectDescription}
-- **Industry:** ${ctx.industry}
-- **Project Type:** ${ctx.projectType}
-- **Expected Users:** ${ctx.expectedUsers}
-- **Team Size:** ${ctx.teamSize}
-- **Budget:** ${ctx.budget}
-- **Time to Market:** ${ctx.timeToMarket}
+- **Industry / Project Type:** ${ctx.industry}${ctx.projectType ? ` — ${ctx.projectType}` : ""}
+- **Expected Number of Users:** ${ctx.expectedUsers}
 - **Scalability Requirement:** ${ctx.scalabilityRequirement}
-- **Security Requirement:** ${ctx.securityRequirement}
 - **Availability Requirement:** ${ctx.availabilityRequirement}
 - **Real-time Requirement:** ${ctx.realtimeRequirement}
 

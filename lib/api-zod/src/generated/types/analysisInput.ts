@@ -10,23 +10,12 @@ export interface AnalysisInput {
   /** @minLength 1 */
   projectName: string;
   /** @minLength 1 */
-  projectDescription: string;
-  /** @minLength 1 */
   industry: string;
-  /** @minLength 1 */
-  projectType: string;
+  projectType?: string;
   /** @minLength 1 */
   expectedUsers: string;
   /** @minLength 1 */
-  teamSize: string;
-  /** @minLength 1 */
-  budget: string;
-  /** @minLength 1 */
-  timeToMarket: string;
-  /** @minLength 1 */
   scalabilityRequirement: string;
-  /** @minLength 1 */
-  securityRequirement: string;
   /** @minLength 1 */
   availabilityRequirement: string;
   /** @minLength 1 */

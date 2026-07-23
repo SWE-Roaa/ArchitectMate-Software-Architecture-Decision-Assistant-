@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { ArrowLeft, ArrowRight, CheckCircle2, Download, Loader2, Sparkles, Building2, Users2, Clock, ShieldCheck, Zap, Layers } from "lucide-react"
+import { ArrowLeft, ArrowRight, CheckCircle2, Download, Loader2, Sparkles, Zap } from "lucide-react"
 import type { AnalysisInput, Analysis } from "@workspace/api-client-react/src/generated/api.schemas"
 import { ADRPreview } from "@/components/ADRPreview"
 
@@ -17,7 +16,24 @@ const PATTERNS = [
   "Hexagonal Architecture", "CQRS", "Service-Oriented Architecture"
 ]
 
-const REQUIREMENT_LEVELS = ["Low", "Medium", "High", "Critical"]
+const INDUSTRIES = [
+  "FinTech",
+  "Healthcare",
+  "E-commerce",
+  "Government",
+  "Education",
+  "Social Media",
+  "IoT",
+  "Enterprise",
+]
+
+const USER_SCALE_OPTIONS = [
+  "Small (<10,000)",
+  "Medium (10,000–100,000)",
+  "Large (>100,000)",
+]
+
+const REQUIREMENT_LEVELS = ["Low", "Medium", "High"]
 
 export default function NewAnalysis() {
   const [, setLocation] = useLocation()
@@ -25,17 +41,11 @@ export default function NewAnalysis() {
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<AnalysisInput>({
     projectName: "",
-    projectDescription: "",
     industry: "",
-    projectType: "",
-    expectedUsers: "",
-    teamSize: "",
-    budget: "",
-    timeToMarket: "",
+    expectedUsers: "Small (<10,000)",
     scalabilityRequirement: "Medium",
-    securityRequirement: "Medium",
     availabilityRequirement: "Medium",
-    realtimeRequirement: "Medium",
+    realtimeRequirement: "No",
     selectedPattern: "",
     alternativePatterns: []
   })
@@ -44,9 +54,11 @@ export default function NewAnalysis() {
 
   const { mutate: createAnalysis } = useCreateAnalysis()
 
+  const step1Valid = !!form.projectName && !!form.industry
+
   const handleNext = () => {
     if (step === 1) {
-      if (!form.projectName || !form.projectDescription || !form.industry) return;
+      if (!step1Valid) return;
     }
     
     if (step === 2) {
@@ -115,113 +127,110 @@ export default function NewAnalysis() {
         <Card className="animate-in fade-in slide-in-from-bottom-4 duration-500 border-border/50 shadow-sm">
           <CardHeader className="border-b border-border/50 bg-muted/10 pb-6">
             <CardTitle className="text-2xl">Project Information</CardTitle>
-            <CardDescription className="text-base mt-1">Provide context about your software project to generate an accurate architectural evaluation.</CardDescription>
+            <CardDescription className="text-base mt-1">Provide key context about your project to generate an accurate architectural evaluation.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-8 pt-8">
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-2 md:col-span-2 border-b pb-6">
-                <Label htmlFor="projectName" className="text-sm font-semibold flex items-center gap-2">
-                  Project Name <span className="text-destructive">*</span>
-                </Label>
-                <Input 
-                  id="projectName" 
-                  value={form.projectName} 
-                  onChange={e => setForm({...form, projectName: e.target.value})} 
-                  placeholder="e.g., Global E-commerce Platform" 
-                  className="h-12 text-lg px-4"
-                />
-              </div>
+          <CardContent className="pt-8 space-y-6">
+            {/* Project Name */}
+            <div className="space-y-2">
+              <Label htmlFor="projectName" className="text-sm font-semibold">
+                Project Name <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="projectName"
+                value={form.projectName}
+                onChange={e => setForm({ ...form, projectName: e.target.value })}
+                placeholder="e.g., Global Payments Platform"
+                className="h-12 text-base px-4"
+              />
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="industry" className="font-semibold flex items-center gap-2">
-                  <Building2 className="h-4 w-4 text-muted-foreground" /> Industry <span className="text-destructive">*</span>
-                </Label>
-                <Input id="industry" value={form.industry} onChange={e => setForm({...form, industry: e.target.value})} placeholder="e.g., FinTech, Healthcare, Retail" className="bg-muted/20" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="projectType" className="font-semibold flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-muted-foreground" /> Project Type
-                </Label>
-                <Input id="projectType" value={form.projectType} onChange={e => setForm({...form, projectType: e.target.value})} placeholder="e.g., Web App, Mobile API, SaaS" className="bg-muted/20" />
-              </div>
+            {/* Industry / Project Type */}
+            <div className="space-y-2">
+              <Label htmlFor="industry" className="text-sm font-semibold">
+                Industry / Project Type <span className="text-destructive">*</span>
+              </Label>
+              <select
+                id="industry"
+                className="flex h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                value={form.industry}
+                onChange={e => setForm({ ...form, industry: e.target.value })}
+              >
+                <option value="" disabled>Select an industry…</option>
+                {INDUSTRIES.map(ind => (
+                  <option key={ind} value={ind}>{ind}</option>
+                ))}
+              </select>
+            </div>
 
-              <div className="space-y-2 md:col-span-2 border-y py-6 my-2">
-                <Label htmlFor="projectDescription" className="text-sm font-semibold flex items-center gap-2">
-                  Project Description <span className="text-destructive">*</span>
-                </Label>
-                <Textarea 
-                  id="projectDescription" 
-                  value={form.projectDescription} 
-                  onChange={e => setForm({...form, projectDescription: e.target.value})} 
-                  placeholder="Briefly describe what this system does, the core business problem it solves, and its main functionalities..." 
-                  className="h-28 resize-none bg-muted/10 text-base p-4" 
-                />
+            {/* Expected Users */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">Expected Number of Users</Label>
+              <div className="grid grid-cols-3 gap-3">
+                {USER_SCALE_OPTIONS.map(opt => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setForm({ ...form, expectedUsers: opt })}
+                    className={`rounded-lg border-2 p-3 text-sm font-medium text-center transition-all duration-150 ${
+                      form.expectedUsers === opt
+                        ? "border-primary bg-primary/5 text-primary shadow-sm"
+                        : "border-border/50 hover:border-primary/30 hover:bg-muted/40 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="expectedUsers" className="font-semibold flex items-center gap-2">
-                  <Users2 className="h-4 w-4 text-muted-foreground" /> Expected Scale
-                </Label>
-                <Input id="expectedUsers" value={form.expectedUsers} onChange={e => setForm({...form, expectedUsers: e.target.value})} placeholder="e.g., 100k Monthly Active" className="bg-muted/20" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="teamSize" className="font-semibold flex items-center gap-2">
-                  <Users2 className="h-4 w-4 text-muted-foreground" /> Team Size
-                </Label>
-                <Input id="teamSize" value={form.teamSize} onChange={e => setForm({...form, teamSize: e.target.value})} placeholder="e.g., 5-10 developers" className="bg-muted/20" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="budget" className="font-semibold flex items-center gap-2">
-                  <span className="text-muted-foreground font-bold">$</span> Budget Constraints
-                </Label>
-                <Input id="budget" value={form.budget} onChange={e => setForm({...form, budget: e.target.value})} placeholder="e.g., Startup, Enterprise, Tight" className="bg-muted/20" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="timeToMarket" className="font-semibold flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-muted-foreground" /> Time to Market
-                </Label>
-                <Input id="timeToMarket" value={form.timeToMarket} onChange={e => setForm({...form, timeToMarket: e.target.value})} placeholder="e.g., 3 months, 1 year" className="bg-muted/20" />
-              </div>
-              
-              {/* Requirements */}
-              <div className="col-span-2 pt-6">
-                <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
-                  <ShieldCheck className="h-5 w-5 text-primary" /> Technical Requirements
-                </h4>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 bg-muted/20 p-5 rounded-lg border border-border/50">
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wider font-semibold">Scalability</Label>
-                    <select className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm" value={form.scalabilityRequirement} onChange={e => setForm({...form, scalabilityRequirement: e.target.value})}>
-                      {REQUIREMENT_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wider font-semibold">Security</Label>
-                    <select className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm" value={form.securityRequirement} onChange={e => setForm({...form, securityRequirement: e.target.value})}>
-                      {REQUIREMENT_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wider font-semibold">Availability</Label>
-                    <select className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm" value={form.availabilityRequirement} onChange={e => setForm({...form, availabilityRequirement: e.target.value})}>
-                      {REQUIREMENT_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wider font-semibold text-primary">Real-time Needs</Label>
-                    <select className="flex h-10 w-full rounded-md border border-primary/20 bg-card px-3 py-2 text-sm shadow-sm focus:border-primary" value={form.realtimeRequirement} onChange={e => setForm({...form, realtimeRequirement: e.target.value})}>
-                      {REQUIREMENT_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
-                    </select>
-                  </div>
+            </div>
+
+            {/* Requirements */}
+            <div className="space-y-3 bg-muted/20 p-5 rounded-lg border border-border/50">
+              <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Technical Requirements</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {/* Scalability */}
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wider font-semibold">Scalability</Label>
+                  <select
+                    className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm"
+                    value={form.scalabilityRequirement}
+                    onChange={e => setForm({ ...form, scalabilityRequirement: e.target.value })}
+                  >
+                    {REQUIREMENT_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+
+                {/* Availability */}
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wider font-semibold">Availability</Label>
+                  <select
+                    className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm"
+                    value={form.availabilityRequirement}
+                    onChange={e => setForm({ ...form, availabilityRequirement: e.target.value })}
+                  >
+                    {REQUIREMENT_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+
+                {/* Real-time */}
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wider font-semibold">Real-time Requirement</Label>
+                  <select
+                    className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm"
+                    value={form.realtimeRequirement}
+                    onChange={e => setForm({ ...form, realtimeRequirement: e.target.value })}
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
                 </div>
               </div>
             </div>
           </CardContent>
           <CardFooter className="flex justify-between border-t border-border/50 p-6 bg-muted/10">
             <Button variant="ghost" onClick={() => setLocation("/")} className="text-muted-foreground">Cancel</Button>
-            <Button 
-              onClick={handleNext} 
-              disabled={!form.projectName || !form.projectDescription || !form.industry}
+            <Button
+              onClick={handleNext}
+              disabled={!step1Valid}
               size="lg"
               className="px-8 shadow-md"
             >
