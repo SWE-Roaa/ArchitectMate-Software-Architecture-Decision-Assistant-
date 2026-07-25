@@ -1,102 +1,23 @@
-import { GoogleGenAI } from "@google/genai";
+import Groq from "groq-sdk";
 
 // ── API key ────────────────────────────────────────────────────────────────
-const apiKey = process.env["GEMINI_API_KEY"];
+const apiKey = process.env["GROQ_API_KEY"];
 console.log(
-  "[Gemini] GEMINI_API_KEY:",
+  "[Groq] GROQ_API_KEY:",
   apiKey ? `present (length: ${apiKey.length})` : "MISSING – set it in Replit Secrets",
 );
 
 if (!apiKey) {
   throw new Error(
-    "GEMINI_API_KEY is missing. Add it to Replit Secrets to enable AI analysis.",
+    "GROQ_API_KEY is missing. Add it to Replit Secrets to enable AI analysis.",
   );
 }
 
-// ── SDK (@google/genai – current Google AI SDK) ───────────────────────────
-const ai = new GoogleGenAI({ apiKey });
+// ── Client ────────────────────────────────────────────────────────────────
+const groq = new Groq({ apiKey });
 
-// ── Error classification ──────────────────────────────────────────────────
-function getStatus(err: unknown): number | undefined {
-  if (typeof err !== "object" || err === null) return undefined;
-  // @google/genai surfaces the HTTP status in different shapes
-  const e = err as Record<string, unknown>;
-  if (typeof e["status"] === "number") return e["status"] as number;
-  // Some versions embed it in the message as "got status: 429 …"
-  const msg = typeof e["message"] === "string" ? e["message"] : "";
-  const match = /got status: (\d+)/.exec(msg);
-  return match ? parseInt(match[1], 10) : undefined;
-}
-
-function classifyError(err: unknown): string {
-  const status = getStatus(err);
-  if (status === 401 || status === 403) return "authentication/permission";
-  if (status === 429) return "quota";
-  if (status === 404) return "model_not_available";
-  if (status === 400) return "request_format";
-  return "unknown";
-}
-
-// ── Model probe ───────────────────────────────────────────────────────────
-// Order: prefer newer models; fall back to older ones.
-// A 429 means the model IS reachable — treat it as "available but rate-limited"
-// and lock onto it so real requests use the right model name.
-const CANDIDATE_MODELS = [
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash-exp",
-];
-
-let activeModel: string = CANDIDATE_MODELS[0]; // safe default
-
-async function probeModels(): Promise<void> {
-  console.log("[Gemini] Starting model probe…");
-  for (const model of CANDIDATE_MODELS) {
-    try {
-      console.log(`[Gemini] Probing model: ${model}`);
-      const resp = await ai.models.generateContent({
-        model,
-        contents: "Hello, respond with OK",
-      });
-      const preview = (resp.text ?? "").slice(0, 80);
-      console.log(`[Gemini] ✓ ${model} is working. Response: "${preview}"`);
-      activeModel = model;
-      return;
-    } catch (err: unknown) {
-      const kind = classifyError(err);
-      const status = getStatus(err);
-      const msg = ((err as { message?: string }).message ?? String(err)).slice(0, 200);
-
-      if (kind === "quota") {
-        // 429 = model is reachable, just rate-limited right now.
-        // Lock onto it — the router will handle quota errors gracefully.
-        console.log(
-          `[Gemini] ✓ ${model} is reachable but quota is currently exhausted (429). Setting as active model.`,
-        );
-        activeModel = model;
-        return;
-      }
-
-      console.log(
-        `[Gemini] ✗ ${model} unavailable — type: ${kind}, status: ${status ?? "?"}, detail: ${msg}`,
-      );
-
-      if (kind === "authentication/permission") {
-        console.error("[Gemini] Auth/permission error – aborting probe. Verify your API key.");
-        return;
-      }
-      // 404 / unknown → try next candidate
-    }
-  }
-  console.error("[Gemini] All candidate models are unavailable. Check API key and account access.");
-}
-
-// Run at startup; don't block the server
-probeModels().catch((err) => {
-  console.error("[Gemini] Probe threw unexpectedly:", String(err));
-});
+const MODEL = "llama-3.3-70b-versatile";
+console.log("[Groq] Model in use:", MODEL);
 
 // ── Types ─────────────────────────────────────────────────────────────────
 export interface AnalysisResult {
@@ -127,16 +48,20 @@ interface ProjectContext {
 export async function analyzeArchitecture(
   ctx: ProjectContext,
 ): Promise<AnalysisResult> {
-  console.log(`[Gemini] analyzeArchitecture — model: ${activeModel}`);
+  console.log(`[Groq] analyzeArchitecture — model: ${MODEL}, project: ${ctx.projectName}`);
 
   const alternatives =
     ctx.alternativePatterns.length > 0
       ? ctx.alternativePatterns.join(", ")
       : "none specified";
 
-  const prompt = `You are a Senior Principal Solution Architect with 20+ years of experience evaluating and documenting architecture decisions for enterprise software projects.
+  const systemPrompt = `You are a Senior Principal Solution Architect with 20+ years of experience evaluating and documenting architecture decisions for enterprise software projects.
 
 A Solution Architect has chosen an architecture pattern for their project. Your task is to evaluate and document this decision objectively and professionally. Do NOT redesign the system or tell them their decision is simply right or wrong. Instead, analyze the impact of this decision in the context of their specific project constraints.
+
+You MUST respond ONLY with a valid JSON object — no markdown, no code blocks, no explanation text before or after. Just raw JSON.`;
+
+  const userPrompt = `Evaluate the following architecture decision and respond with ONLY a raw JSON object.
 
 ## Project Context
 
@@ -152,12 +77,10 @@ A Solution Architect has chosen an architecture pattern for their project. Your 
 - **Selected Pattern:** ${ctx.selectedPattern}
 - **Alternatives Considered:** ${alternatives}
 
-## Your Task
-
-Respond ONLY with a valid JSON object in this exact structure (no markdown, no code blocks, just raw JSON):
+## Required JSON Structure
 
 {
-  "whyItFits": "2-3 paragraphs explaining why this architecture aligns with the specific project constraints, team capabilities, and business goals. Reference specific project details.",
+  "whyItFits": "2-3 paragraphs explaining why this architecture aligns with the specific project constraints and business goals. Reference specific project details.",
   "comparisonWithAlternatives": "2-3 paragraphs comparing the selected pattern against each alternative considered, highlighting key differentiation points relevant to this project context.",
   "advantages": ["specific advantage 1", "specific advantage 2", "specific advantage 3", "specific advantage 4", "specific advantage 5"],
   "disadvantages": ["specific disadvantage 1", "specific disadvantage 2", "specific disadvantage 3", "specific disadvantage 4"],
@@ -170,25 +93,37 @@ Respond ONLY with a valid JSON object in this exact structure (no markdown, no c
 
 Be specific to this project — do not give generic architecture advice. Write as an experienced architect who has reviewed hundreds of similar projects in the ${ctx.industry} industry.`;
 
-  let resp;
+  let completion;
   try {
-    console.log("[Gemini] Sending generateContent request…");
-    resp = await ai.models.generateContent({ model: activeModel, contents: prompt });
-    console.log("[Gemini] generateContent succeeded.");
+    console.log("[Groq] Sending chat.completions.create request…");
+    completion = await groq.chat.completions.create({
+      model: MODEL,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.4,
+      max_tokens: 4096,
+    });
+    console.log("[Groq] Request succeeded.");
   } catch (err: unknown) {
-    const kind = classifyError(err);
-    const status = getStatus(err);
-    const msg = ((err as { message?: string }).message ?? String(err)).slice(0, 300);
+    const status = (err as { status?: number }).status;
+    const message = ((err as { message?: string }).message ?? String(err)).slice(0, 300);
+    const kind =
+      status === 401 || status === 403 ? "authentication/permission" :
+      status === 429 ? "quota/rate-limit" :
+      status === 400 ? "request_format" :
+      "unknown";
     console.error(
-      `[Gemini] generateContent failed — type: ${kind}, status: ${status ?? "?"}, detail: ${msg}`,
+      `[Groq] Request failed — type: ${kind}, status: ${status ?? "?"}, detail: ${message}`,
     );
     throw err;
   }
 
-  const text = (resp.text ?? "").trim();
+  const raw = completion.choices[0]?.message?.content ?? "";
 
-  // Strip markdown code fences if present
-  const cleaned = text
+  // Strip markdown code fences if the model wraps its output
+  const cleaned = raw
     .replace(/^```json\s*/i, "")
     .replace(/^```\s*/i, "")
     .replace(/```\s*$/i, "")
