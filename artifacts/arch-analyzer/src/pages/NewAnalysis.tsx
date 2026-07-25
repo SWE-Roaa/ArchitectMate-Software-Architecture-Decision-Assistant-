@@ -35,6 +35,8 @@ const USER_SCALE_OPTIONS = [
 
 const REQUIREMENT_LEVELS = ["Low", "Medium", "High"]
 
+const OTHER_OPTION = "Other..."
+
 export default function NewAnalysis() {
   const [, setLocation] = useLocation()
   const queryClient = useQueryClient()
@@ -54,6 +56,12 @@ export default function NewAnalysis() {
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [quotaExceeded, setQuotaExceeded] = useState(false)
 
+  // "Other..." custom pattern state
+  const [primaryIsOther, setPrimaryIsOther] = useState(false)
+  const [primaryCustom, setPrimaryCustom] = useState("")
+  const [altOtherSelected, setAltOtherSelected] = useState(false)
+  const [altCustom, setAltCustom] = useState("")
+
   const { mutate: createAnalysis } = useCreateAnalysis()
 
   const step1Valid = !!form.projectName && !!form.industry
@@ -62,7 +70,15 @@ export default function NewAnalysis() {
     setAnalysisError(null)
     setQuotaExceeded(false)
     setStep(3)
-    createAnalysis({ data: form }, {
+    // Merge custom "Other..." alternative into the submitted form
+    const submittedForm = {
+      ...form,
+      alternativePatterns: [
+        ...form.alternativePatterns,
+        ...(altOtherSelected && altCustom.trim() ? [altCustom.trim()] : []),
+      ],
+    }
+    createAnalysis({ data: submittedForm }, {
       onSuccess: (data) => {
         setResult(data)
         queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey() })
@@ -270,6 +286,7 @@ export default function NewAnalysis() {
             <CardDescription className="text-base mt-1">Select the primary pattern you want to evaluate and any alternatives considered.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-8 pt-8">
+            {/* Primary pattern */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label className="text-lg font-bold">Primary Architecture Pattern <span className="text-destructive">*</span></Label>
@@ -281,22 +298,60 @@ export default function NewAnalysis() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {PATTERNS.map((pattern) => (
-                  <div 
+                  <div
                     key={pattern}
-                    onClick={() => setForm({...form, selectedPattern: pattern})}
+                    onClick={() => {
+                      setPrimaryIsOther(false)
+                      setForm({ ...form, selectedPattern: pattern })
+                    }}
                     className={`cursor-pointer rounded-xl border-2 p-4 transition-all duration-200 select-none flex items-center justify-between ${
-                      form.selectedPattern === pattern 
-                        ? "border-primary bg-primary/5 text-primary shadow-sm" 
+                      !primaryIsOther && form.selectedPattern === pattern
+                        ? "border-primary bg-primary/5 text-primary shadow-sm"
                         : "border-border/50 hover:border-primary/30 hover:bg-muted/50"
                     }`}
                   >
                     <span className="font-semibold text-sm">{pattern}</span>
-                    {form.selectedPattern === pattern && <CheckCircle2 className="h-5 w-5 text-primary" />}
+                    {!primaryIsOther && form.selectedPattern === pattern && <CheckCircle2 className="h-5 w-5 text-primary" />}
                   </div>
                 ))}
+                {/* Other... tile */}
+                <div
+                  onClick={() => {
+                    setPrimaryIsOther(true)
+                    setForm({ ...form, selectedPattern: primaryCustom.trim() })
+                  }}
+                  className={`cursor-pointer rounded-xl border-2 p-4 transition-all duration-200 select-none flex items-center justify-between ${
+                    primaryIsOther
+                      ? "border-primary bg-primary/5 text-primary shadow-sm"
+                      : "border-border/50 hover:border-primary/30 hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <span className="font-semibold text-sm italic">{OTHER_OPTION}</span>
+                  {primaryIsOther && <CheckCircle2 className="h-5 w-5 text-primary" />}
+                </div>
               </div>
+              {/* Custom primary input */}
+              {primaryIsOther && (
+                <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <Label htmlFor="primaryCustom" className="text-sm font-semibold">
+                    Specify Architecture Pattern <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="primaryCustom"
+                    value={primaryCustom}
+                    onChange={e => {
+                      setPrimaryCustom(e.target.value)
+                      setForm({ ...form, selectedPattern: e.target.value.trim() })
+                    }}
+                    placeholder="e.g., Micro-Frontend, SAGA Pattern, Space-Based Architecture…"
+                    className="h-11 text-base px-4"
+                    autoFocus
+                  />
+                </div>
+              )}
             </div>
-            
+
+            {/* Alternative patterns */}
             <div className="space-y-4 pt-8 border-t border-border/50">
               <div className="space-y-1">
                 <Label className="text-lg font-bold">Alternative Patterns Considered</Label>
@@ -304,16 +359,16 @@ export default function NewAnalysis() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {PATTERNS.filter(p => p !== form.selectedPattern).map((pattern) => (
-                  <div 
+                  <div
                     key={pattern}
                     onClick={() => toggleAlternative(pattern)}
                     className={`cursor-pointer rounded-xl border-2 p-3 text-sm font-medium transition-all duration-200 select-none flex items-center gap-3 ${
                       form.alternativePatterns.includes(pattern)
-                        ? "border-primary/60 bg-primary/5 text-primary" 
+                        ? "border-primary/60 bg-primary/5 text-primary"
                         : "border-border/50 hover:border-border hover:bg-muted/20 text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
+                    <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors flex-shrink-0 ${
                       form.alternativePatterns.includes(pattern) ? "bg-primary border-primary" : "border-input"
                     }`}>
                       {form.alternativePatterns.includes(pattern) && <svg className="w-3 h-3 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
@@ -321,15 +376,47 @@ export default function NewAnalysis() {
                     {pattern}
                   </div>
                 ))}
+                {/* Other... tile for alternatives */}
+                <div
+                  onClick={() => setAltOtherSelected(prev => !prev)}
+                  className={`cursor-pointer rounded-xl border-2 p-3 text-sm font-medium transition-all duration-200 select-none flex items-center gap-3 ${
+                    altOtherSelected
+                      ? "border-primary/60 bg-primary/5 text-primary"
+                      : "border-border/50 hover:border-border hover:bg-muted/20 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors flex-shrink-0 ${
+                    altOtherSelected ? "bg-primary border-primary" : "border-input"
+                  }`}>
+                    {altOtherSelected && <svg className="w-3 h-3 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                  </div>
+                  <span className="italic">{OTHER_OPTION}</span>
+                </div>
               </div>
+              {/* Custom alternative input */}
+              {altOtherSelected && (
+                <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <Label htmlFor="altCustom" className="text-sm font-semibold">
+                    Specify Architecture Pattern
+                  </Label>
+                  <Input
+                    id="altCustom"
+                    value={altCustom}
+                    onChange={e => setAltCustom(e.target.value)}
+                    placeholder="e.g., Micro-Frontend, SAGA Pattern, Space-Based Architecture…"
+                    className="h-11 text-base px-4"
+                    autoFocus
+                  />
+                </div>
+              )}
             </div>
           </CardContent>
           <CardFooter className="flex justify-between border-t border-border/50 p-6 bg-muted/10">
             <Button variant="outline" onClick={() => setStep(1)} className="bg-background">
               <ArrowLeft className="mr-2 h-4 w-4" /> Back to Context
             </Button>
-            <Button 
-              onClick={handleNext} 
+            <Button
+              onClick={handleNext}
               disabled={!form.selectedPattern}
               size="lg"
               className="px-8 shadow-md"
