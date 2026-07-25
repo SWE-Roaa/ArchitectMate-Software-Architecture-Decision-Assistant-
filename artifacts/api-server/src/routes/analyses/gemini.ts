@@ -2,6 +2,11 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const apiKey = process.env["GEMINI_API_KEY"];
 
+console.log(
+  "[Gemini] GEMINI_API_KEY:",
+  apiKey ? `present (length: ${apiKey.length})` : "MISSING",
+);
+
 if (!apiKey) {
   throw new Error(
     "GEMINI_API_KEY is missing. Add it to Replit Secrets to enable AI analysis.",
@@ -34,10 +39,13 @@ interface ProjectContext {
   alternativePatterns: string[];
 }
 
+const MODEL_NAME = "gemini-2.5-flash";
+console.log("[Gemini] Model in use:", MODEL_NAME);
+
 export async function analyzeArchitecture(
   ctx: ProjectContext,
 ): Promise<AnalysisResult> {
-  const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  const model = genAI.getGenerativeModel({ model: MODEL_NAME });
 
   const alternatives =
     ctx.alternativePatterns.length > 0
