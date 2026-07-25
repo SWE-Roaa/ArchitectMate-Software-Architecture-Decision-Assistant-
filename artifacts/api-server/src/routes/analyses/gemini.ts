@@ -1,10 +1,10 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
+// ── API key ────────────────────────────────────────────────────────────────
 const apiKey = process.env["GEMINI_API_KEY"];
-
 console.log(
   "[Gemini] GEMINI_API_KEY:",
-  apiKey ? `present (length: ${apiKey.length})` : "MISSING",
+  apiKey ? `present (length: ${apiKey.length})` : "MISSING – set it in Replit Secrets",
 );
 
 if (!apiKey) {
@@ -13,8 +13,92 @@ if (!apiKey) {
   );
 }
 
-const genAI = new GoogleGenerativeAI(apiKey);
+// ── SDK (@google/genai – current Google AI SDK) ───────────────────────────
+const ai = new GoogleGenAI({ apiKey });
 
+// ── Error classification ──────────────────────────────────────────────────
+function getStatus(err: unknown): number | undefined {
+  if (typeof err !== "object" || err === null) return undefined;
+  // @google/genai surfaces the HTTP status in different shapes
+  const e = err as Record<string, unknown>;
+  if (typeof e["status"] === "number") return e["status"] as number;
+  // Some versions embed it in the message as "got status: 429 …"
+  const msg = typeof e["message"] === "string" ? e["message"] : "";
+  const match = /got status: (\d+)/.exec(msg);
+  return match ? parseInt(match[1], 10) : undefined;
+}
+
+function classifyError(err: unknown): string {
+  const status = getStatus(err);
+  if (status === 401 || status === 403) return "authentication/permission";
+  if (status === 429) return "quota";
+  if (status === 404) return "model_not_available";
+  if (status === 400) return "request_format";
+  return "unknown";
+}
+
+// ── Model probe ───────────────────────────────────────────────────────────
+// Order: prefer newer models; fall back to older ones.
+// A 429 means the model IS reachable — treat it as "available but rate-limited"
+// and lock onto it so real requests use the right model name.
+const CANDIDATE_MODELS = [
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash-exp",
+];
+
+let activeModel: string = CANDIDATE_MODELS[0]; // safe default
+
+async function probeModels(): Promise<void> {
+  console.log("[Gemini] Starting model probe…");
+  for (const model of CANDIDATE_MODELS) {
+    try {
+      console.log(`[Gemini] Probing model: ${model}`);
+      const resp = await ai.models.generateContent({
+        model,
+        contents: "Hello, respond with OK",
+      });
+      const preview = (resp.text ?? "").slice(0, 80);
+      console.log(`[Gemini] ✓ ${model} is working. Response: "${preview}"`);
+      activeModel = model;
+      return;
+    } catch (err: unknown) {
+      const kind = classifyError(err);
+      const status = getStatus(err);
+      const msg = ((err as { message?: string }).message ?? String(err)).slice(0, 200);
+
+      if (kind === "quota") {
+        // 429 = model is reachable, just rate-limited right now.
+        // Lock onto it — the router will handle quota errors gracefully.
+        console.log(
+          `[Gemini] ✓ ${model} is reachable but quota is currently exhausted (429). Setting as active model.`,
+        );
+        activeModel = model;
+        return;
+      }
+
+      console.log(
+        `[Gemini] ✗ ${model} unavailable — type: ${kind}, status: ${status ?? "?"}, detail: ${msg}`,
+      );
+
+      if (kind === "authentication/permission") {
+        console.error("[Gemini] Auth/permission error – aborting probe. Verify your API key.");
+        return;
+      }
+      // 404 / unknown → try next candidate
+    }
+  }
+  console.error("[Gemini] All candidate models are unavailable. Check API key and account access.");
+}
+
+// Run at startup; don't block the server
+probeModels().catch((err) => {
+  console.error("[Gemini] Probe threw unexpectedly:", String(err));
+});
+
+// ── Types ─────────────────────────────────────────────────────────────────
 export interface AnalysisResult {
   whyItFits: string;
   comparisonWithAlternatives: string;
@@ -39,13 +123,11 @@ interface ProjectContext {
   alternativePatterns: string[];
 }
 
-const MODEL_NAME = "gemini-2.5-flash";
-console.log("[Gemini] Model in use:", MODEL_NAME);
-
+// ── Main analysis function ─────────────────────────────────────────────────
 export async function analyzeArchitecture(
   ctx: ProjectContext,
 ): Promise<AnalysisResult> {
-  const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+  console.log(`[Gemini] analyzeArchitecture — model: ${activeModel}`);
 
   const alternatives =
     ctx.alternativePatterns.length > 0
@@ -88,8 +170,22 @@ Respond ONLY with a valid JSON object in this exact structure (no markdown, no c
 
 Be specific to this project — do not give generic architecture advice. Write as an experienced architect who has reviewed hundreds of similar projects in the ${ctx.industry} industry.`;
 
-  const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
+  let resp;
+  try {
+    console.log("[Gemini] Sending generateContent request…");
+    resp = await ai.models.generateContent({ model: activeModel, contents: prompt });
+    console.log("[Gemini] generateContent succeeded.");
+  } catch (err: unknown) {
+    const kind = classifyError(err);
+    const status = getStatus(err);
+    const msg = ((err as { message?: string }).message ?? String(err)).slice(0, 300);
+    console.error(
+      `[Gemini] generateContent failed — type: ${kind}, status: ${status ?? "?"}, detail: ${msg}`,
+    );
+    throw err;
+  }
+
+  const text = (resp.text ?? "").trim();
 
   // Strip markdown code fences if present
   const cleaned = text
