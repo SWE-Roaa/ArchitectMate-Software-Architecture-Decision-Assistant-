@@ -51,6 +51,7 @@ export default function NewAnalysis() {
   })
   
   const [result, setResult] = useState<Analysis | null>(null)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
 
   const { mutate: createAnalysis } = useCreateAnalysis()
 
@@ -64,6 +65,7 @@ export default function NewAnalysis() {
     if (step === 2) {
       if (!form.selectedPattern) return;
       
+      setAnalysisError(null)
       setStep(3)
       createAnalysis({ data: form }, {
         onSuccess: (data) => {
@@ -71,8 +73,15 @@ export default function NewAnalysis() {
           queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey() })
           setStep(4)
         },
-        onError: (err) => {
+        onError: (err: unknown) => {
           console.error(err)
+          const msg =
+            err instanceof Error
+              ? err.message
+              : typeof err === "object" && err !== null && "data" in err
+              ? String((err as { data?: { error?: string } }).data?.error ?? "AI analysis failed. Please try again.")
+              : "AI analysis failed. Please try again."
+          setAnalysisError(msg)
           setStep(2)
         }
       })
@@ -243,6 +252,11 @@ export default function NewAnalysis() {
       {/* Step 2: Architecture */}
       {step === 2 && (
         <Card className="animate-in fade-in slide-in-from-bottom-4 duration-500 border-border/50 shadow-sm">
+          {analysisError && (
+            <div className="mx-6 mt-6 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              <strong className="font-semibold">Analysis failed: </strong>{analysisError}
+            </div>
+          )}
           <CardHeader className="border-b border-border/50 bg-muted/10 pb-6">
             <CardTitle className="text-2xl flex items-center gap-2">
               <Zap className="h-6 w-6 text-amber-500" />
