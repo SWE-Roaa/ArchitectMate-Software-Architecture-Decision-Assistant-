@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ArrowLeft, ArrowRight, CheckCircle2, Download, Loader2, Sparkles, Zap } from "lucide-react"
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Download, Loader2, RefreshCw, Sparkles, Zap } from "lucide-react"
 import type { AnalysisInput, Analysis } from "@workspace/api-client-react/src/generated/api.schemas"
 import { ADRPreview } from "@/components/ADRPreview"
 
@@ -52,42 +52,47 @@ export default function NewAnalysis() {
   
   const [result, setResult] = useState<Analysis | null>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
+  const [quotaExceeded, setQuotaExceeded] = useState(false)
 
   const { mutate: createAnalysis } = useCreateAnalysis()
 
   const step1Valid = !!form.projectName && !!form.industry
 
+  const runAnalysis = () => {
+    setAnalysisError(null)
+    setQuotaExceeded(false)
+    setStep(3)
+    createAnalysis({ data: form }, {
+      onSuccess: (data) => {
+        setResult(data)
+        queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey() })
+        setStep(4)
+      },
+      onError: (err: unknown) => {
+        const status =
+          typeof err === "object" && err !== null && "status" in err
+            ? (err as { status: number }).status
+            : null
+        if (status === 429) {
+          setQuotaExceeded(true)
+          // stay on step 3 — the UI switches to the quota message
+          return
+        }
+        setAnalysisError("AI analysis failed. Please go back and try again.")
+        setStep(2)
+      }
+    })
+  }
+
   const handleNext = () => {
     if (step === 1) {
       if (!step1Valid) return;
     }
-    
     if (step === 2) {
       if (!form.selectedPattern) return;
-      
-      setAnalysisError(null)
-      setStep(3)
-      createAnalysis({ data: form }, {
-        onSuccess: (data) => {
-          setResult(data)
-          queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey() })
-          setStep(4)
-        },
-        onError: (err: unknown) => {
-          console.error(err)
-          const msg =
-            err instanceof Error
-              ? err.message
-              : typeof err === "object" && err !== null && "data" in err
-              ? String((err as { data?: { error?: string } }).data?.error ?? "AI analysis failed. Please try again.")
-              : "AI analysis failed. Please try again."
-          setAnalysisError(msg)
-          setStep(2)
-        }
-      })
+      runAnalysis()
       return;
     }
-    
     setStep(prev => prev + 1)
   }
 
@@ -335,23 +340,45 @@ export default function NewAnalysis() {
         </Card>
       )}
 
-      {/* Step 3: Loading */}
+      {/* Step 3: Loading / Quota error */}
       {step === 3 && (
-        <div className="flex flex-col items-center justify-center py-32 space-y-8 animate-in fade-in duration-500">
-          <div className="relative">
-            <div className="absolute inset-0 rounded-full bg-primary/20 blur-3xl animate-pulse"></div>
-            <div className="h-24 w-24 rounded-2xl bg-card border border-primary/20 shadow-xl flex items-center justify-center relative z-10">
-              <Loader2 className="h-10 w-10 text-primary animate-spin" />
+        quotaExceeded ? (
+          <div className="flex flex-col items-center justify-center py-32 space-y-8 animate-in fade-in duration-500">
+            <div className="h-24 w-24 rounded-2xl bg-amber-50 border border-amber-200 shadow-sm flex items-center justify-center">
+              <AlertTriangle className="h-10 w-10 text-amber-500" />
+            </div>
+            <div className="text-center space-y-3 max-w-lg mx-auto">
+              <h3 className="text-2xl font-bold tracking-tight">Quota Exceeded</h3>
+              <p className="text-muted-foreground text-base leading-relaxed">
+                Gemini API quota has been exceeded. Please try again later or use another API key.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
+                <Button onClick={runAnalysis} size="lg" className="px-8 shadow-md">
+                  <RefreshCw className="mr-2 h-4 w-4" /> Try Again
+                </Button>
+                <Button variant="outline" onClick={() => { setQuotaExceeded(false); setStep(2); }} className="px-8">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Back to Architecture
+                </Button>
+              </div>
             </div>
           </div>
-          <div className="text-center space-y-3 max-w-lg mx-auto">
-            <h3 className="text-3xl font-bold tracking-tight">Principal AI is evaluating...</h3>
-            <p className="text-muted-foreground text-lg leading-relaxed">
-              Analyzing <strong className="text-foreground">{form.projectName}</strong> against <strong className="text-foreground">{form.selectedPattern}</strong>. Synthesizing trade-offs, risks, and formulating best practices.
-            </p>
-            <p className="text-xs text-muted-foreground/70 uppercase tracking-widest mt-4 font-semibold">This process takes 10-15 seconds</p>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-32 space-y-8 animate-in fade-in duration-500">
+            <div className="relative">
+              <div className="absolute inset-0 rounded-full bg-primary/20 blur-3xl animate-pulse"></div>
+              <div className="h-24 w-24 rounded-2xl bg-card border border-primary/20 shadow-xl flex items-center justify-center relative z-10">
+                <Loader2 className="h-10 w-10 text-primary animate-spin" />
+              </div>
+            </div>
+            <div className="text-center space-y-3 max-w-lg mx-auto">
+              <h3 className="text-3xl font-bold tracking-tight">Principal AI is evaluating...</h3>
+              <p className="text-muted-foreground text-lg leading-relaxed">
+                Analyzing <strong className="text-foreground">{form.projectName}</strong> against <strong className="text-foreground">{form.selectedPattern}</strong>. Synthesizing trade-offs, risks, and formulating best practices.
+              </p>
+              <p className="text-xs text-muted-foreground/70 uppercase tracking-widest mt-4 font-semibold">This process takes 10-15 seconds</p>
+            </div>
           </div>
-        </div>
+        )
       )}
 
       {/* Step 4: Result / ADR */}

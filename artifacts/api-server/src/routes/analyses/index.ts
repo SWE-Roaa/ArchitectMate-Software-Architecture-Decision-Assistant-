@@ -80,9 +80,17 @@ router.post("/analyses", async (req, res): Promise<void> => {
     result = await analyzeArchitecture(input);
   } catch (err) {
     req.log.error({ err }, "Gemini analysis failed");
-    const message =
-      err instanceof Error ? err.message : "AI analysis failed. Please retry.";
-    res.status(500).json({ error: message });
+    // Surface quota errors as 429 so the client can handle them distinctly
+    const isQuota =
+      typeof err === "object" &&
+      err !== null &&
+      "status" in err &&
+      (err as { status: number }).status === 429;
+    if (isQuota) {
+      res.status(429).json({ error: "quota_exceeded" });
+      return;
+    }
+    res.status(500).json({ error: "AI analysis failed. Please retry." });
     return;
   }
 
