@@ -350,7 +350,7 @@ export default function NewAnalysis() {
             <div className="text-center space-y-3 max-w-lg mx-auto">
               <h3 className="text-2xl font-bold tracking-tight">Quota Exceeded</h3>
               <p className="text-muted-foreground text-base leading-relaxed">
-                Gemini API quota has been exceeded. Please try again later or use another API key.
+                The AI service quota has been exceeded. Please try again in a few moments.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
                 <Button onClick={runAnalysis} size="lg" className="px-8 shadow-md">

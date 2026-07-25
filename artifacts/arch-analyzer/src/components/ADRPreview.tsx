@@ -10,32 +10,57 @@ export function ADRPreview({ analysis }: { analysis: Analysis }) {
       <div className="space-y-5">
         <div>
           <h1 className="text-4xl font-bold tracking-tight mb-3 text-foreground">{analysis.projectName}</h1>
-          <p className="text-lg text-muted-foreground max-w-3xl leading-relaxed">{analysis.projectDescription}</p>
         </div>
         
         <div className="flex flex-wrap gap-2 pt-2">
           <Badge variant="default" className="text-sm px-3 py-1 font-medium bg-primary/10 text-primary hover:bg-primary/20 shadow-none border-primary/20">Decision: {analysis.selectedPattern}</Badge>
-          <Badge variant="secondary" className="text-sm px-3 py-1 font-medium bg-muted/50 border-border/50">Industry: {analysis.industry}</Badge>
+          <Badge variant="secondary" className="text-sm px-3 py-1 font-medium bg-muted/50 border-border/50">Domain: {analysis.industry}</Badge>
           <Badge variant="outline" className="text-sm px-3 py-1 font-medium border-border/50">Scale: {analysis.scalabilityRequirement}</Badge>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-card border border-border/50 shadow-sm p-5 rounded-xl">
-        <div>
-          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Project Type</p>
-          <p className="text-sm font-medium">{analysis.projectType || "Unspecified"}</p>
+      {/* Project Overview card */}
+      <div className="bg-card border border-border/50 shadow-sm rounded-xl overflow-hidden">
+        <div className="px-5 py-3 bg-muted/30 border-b border-border/50">
+          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Project Overview</p>
         </div>
-        <div>
-          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Team Size</p>
-          <p className="text-sm font-medium">{analysis.teamSize || "Unspecified"}</p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Time to Market</p>
-          <p className="text-sm font-medium">{analysis.timeToMarket || "Unspecified"}</p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Expected Users</p>
-          <p className="text-sm font-medium">{analysis.expectedUsers || "Unspecified"}</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-0 divide-x divide-y divide-border/40">
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Project Name</p>
+            <p className="text-sm font-semibold">{analysis.projectName}</p>
+          </div>
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">System Domain</p>
+            <p className="text-sm font-semibold">{analysis.industry}</p>
+          </div>
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Expected Users</p>
+            <p className="text-sm font-semibold">{analysis.expectedUsers}</p>
+          </div>
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Scalability</p>
+            <p className="text-sm font-semibold">{analysis.scalabilityRequirement}</p>
+          </div>
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Availability</p>
+            <p className="text-sm font-semibold">{analysis.availabilityRequirement}</p>
+          </div>
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Real-time</p>
+            <p className="text-sm font-semibold">{analysis.realtimeRequirement}</p>
+          </div>
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Selected Pattern</p>
+            <p className="text-sm font-semibold">{analysis.selectedPattern}</p>
+          </div>
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Alternatives</p>
+            <p className="text-sm font-semibold">
+              {analysis.alternativePatterns && analysis.alternativePatterns.length > 0
+                ? analysis.alternativePatterns.join(", ")
+                : "None"}
+            </p>
+          </div>
         </div>
       </div>
 

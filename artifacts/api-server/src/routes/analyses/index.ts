@@ -134,6 +134,12 @@ router.get("/analyses/:id", async (req, res): Promise<void> => {
   res.json(GetAnalysisResponse.parse(row));
 });
 
+// DELETE /analyses — delete all
+router.delete("/analyses", async (req, res): Promise<void> => {
+  await db.delete(analysesTable);
+  res.sendStatus(204);
+});
+
 // DELETE /analyses/:id
 router.delete("/analyses/:id", async (req, res): Promise<void> => {
   const params = DeleteAnalysisParams.safeParse(req.params);

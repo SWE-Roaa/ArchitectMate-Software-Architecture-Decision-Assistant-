@@ -1,0 +1,106 @@
+Update the application without changing the existing workflow, AI logic, ADR generation, UI layout, colors, or design.
+
+## 1. Update the Project Summary
+
+The project input form has been simplified.
+
+Remove these fields completely from the Project Summary:
+
+- Project Type
+- Team Size
+- Time to Market
+- Project Description
+- Budget
+- Security Requirement
+
+Do not display "Unspecified" for any removed fields.
+
+The Project Summary should only display:
+
+- Project Name
+- System Domain
+- Expected Number of Users
+- Scalability Requirement
+- Availability Requirement
+- Real-time Requirement
+- Selected Architecture Pattern
+- Alternative Architecture Patterns
+
+Format the summary as a clean "Project Overview" card.
+
+---
+
+## 2. Add Analysis Management to the Dashboard
+
+Allow users to manage their saved analyses.
+
+### Delete Single Analysis
+
+For every saved analysis card:
+
+- Add a Delete (🗑️) button.
+- When clicked, display a confirmation dialog:
+
+"Are you sure you want to delete this analysis? This action cannot be undone."
+
+Buttons:
+- Cancel
+- Delete
+
+If confirmed:
+
+- Permanently delete the selected analysis.
+- Update the dashboard immediately without refreshing.
+- If the deleted analysis is currently open, automatically return the user to the Dashboard.
+
+---
+
+### Delete All Analyses
+
+Add a "Delete All" button in the top-right corner of the Dashboard.
+
+When clicked:
+
+Show a confirmation dialog:
+
+"Are you sure you want to delete all analyses? This action cannot be undone."
+
+Buttons:
+- Cancel
+- Delete All
+
+If confirmed:
+
+- Permanently remove all saved analyses.
+- Refresh the dashboard immediately.
+- No page refresh should be required.
+
+---
+
+### Empty State
+
+If there are no saved analyses, display:
+
+"No architecture analyses yet.
+
+Start a new evaluation to generate your first Architecture Decision Record."
+
+Also include a button:
+
+"Start New Analysis"
+
+that redirects the user to the first step of the workflow.
+
+---
+
+Do not modify:
+
+- AI provider (Groq)
+- Architecture evaluation logic
+- ADR generation
+- Existing workflow
+- Application layout
+- Color palette
+- Navigation
+
+Only implement the Project Summary update and Dashboard analysis management.
