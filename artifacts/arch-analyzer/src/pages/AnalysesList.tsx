@@ -1,20 +1,19 @@
 import { Link } from "wouter"
-import { useListAnalyses } from "@workspace/api-client-react"
+import { useLocalAnalyses } from "@/hooks/useLocalAnalyses"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Search, Layers, PlusCircle } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { Search, Layers, PlusCircle } from "lucide-react"
 import { useState } from "react"
 
 export default function AnalysesList() {
-  const { data: analyses, isLoading } = useListAnalyses()
+  const { analyses } = useLocalAnalyses()
   const [search, setSearch] = useState("")
 
-  const filtered = analyses?.filter(a => 
+  const filtered = analyses.filter(a =>
     a.projectName.toLowerCase().includes(search.toLowerCase()) ||
     a.industry.toLowerCase().includes(search.toLowerCase()) ||
     a.selectedPattern.toLowerCase().includes(search.toLowerCase())
-  ) || []
+  )
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 md:px-8 animate-in fade-in duration-500">
@@ -26,8 +25,8 @@ export default function AnalysesList() {
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex items-center relative w-full sm:w-64">
             <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search analyses..." 
+            <Input
+              placeholder="Search analyses..."
               className="pl-9 bg-card"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -40,20 +39,19 @@ export default function AnalysesList() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex justify-center py-24">
-          <div className="animate-pulse flex flex-col items-center gap-4 text-muted-foreground">
-            <Layers className="h-8 w-8" />
-            <span className="font-medium">Loading analyses...</span>
-          </div>
-        </div>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="text-center py-24 border rounded-xl border-dashed bg-card/30">
           <div className="rounded-full bg-muted/50 p-4 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
             <Search className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-semibold mb-1">No results found</h3>
-          <p className="text-muted-foreground">Try adjusting your search terms or create a new analysis.</p>
+          <h3 className="text-lg font-semibold mb-1">
+            {search ? "No results found" : "No architecture analyses yet."}
+          </h3>
+          <p className="text-muted-foreground">
+            {search
+              ? "Try adjusting your search terms or create a new analysis."
+              : "Start a new evaluation to generate your first Architecture Decision Record."}
+          </p>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

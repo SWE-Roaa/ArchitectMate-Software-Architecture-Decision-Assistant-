@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useLocation } from "wouter"
-import { useCreateAnalysis, getListAnalysesQueryKey } from "@workspace/api-client-react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useCreateAnalysis } from "@workspace/api-client-react"
+import { saveAnalysis } from "@/lib/storage"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -39,7 +39,6 @@ const OTHER_OPTION = "Other..."
 
 export default function NewAnalysis() {
   const [, setLocation] = useLocation()
-  const queryClient = useQueryClient()
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<AnalysisInput>({
     projectName: "",
@@ -80,8 +79,8 @@ export default function NewAnalysis() {
     }
     createAnalysis({ data: submittedForm }, {
       onSuccess: (data) => {
+        saveAnalysis(data)
         setResult(data)
-        queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey() })
         setStep(4)
       },
       onError: (err: unknown) => {

@@ -1,5 +1,6 @@
+import { useMemo } from "react"
 import { useRoute, Link } from "wouter"
-import { useGetAnalysis } from "@workspace/api-client-react"
+import { getAnalysisById } from "@/lib/storage"
 import { ADRPreview } from "@/components/ADRPreview"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Download, Layers } from "lucide-react"
@@ -7,34 +8,24 @@ import { ArrowLeft, Download, Layers } from "lucide-react"
 export default function AnalysisDetail() {
   const [, params] = useRoute("/analyses/:id")
   const id = params?.id ? parseInt(params.id, 10) : 0
-  
-  const { data: analysis, isLoading, error } = useGetAnalysis(id, { 
-    query: { enabled: !!id } 
-  })
 
-  if (isLoading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="text-muted-foreground animate-pulse flex flex-col items-center gap-4">
-          <div className="p-4 bg-muted/50 rounded-full">
-            <Layers className="h-8 w-8 text-primary/50" />
-          </div>
-          <span className="font-medium text-lg">Loading architectural record...</span>
-        </div>
-      </div>
-    )
-  }
+  // Synchronous read from localStorage — no async loading needed
+  const analysis = useMemo(() => (id ? getAnalysisById(id) : null), [id])
 
-  if (error || !analysis) {
+  if (!analysis) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-24 text-center animate-in fade-in duration-500">
         <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 mb-6">
-          <svg className="w-8 h-8 text-destructive" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+          <Layers className="w-8 h-8 text-destructive" />
         </div>
         <h2 className="text-3xl font-bold tracking-tight mb-2">Analysis Not Found</h2>
-        <p className="text-muted-foreground text-lg mb-8 max-w-md mx-auto">The architecture decision record you're looking for doesn't exist or has been deleted.</p>
+        <p className="text-muted-foreground text-lg mb-8 max-w-md mx-auto">
+          The architecture decision record you're looking for doesn't exist or has been deleted.
+        </p>
         <Link href="/analyses">
-          <Button variant="outline" size="lg" className="shadow-sm"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Analyses</Button>
+          <Button variant="outline" size="lg" className="shadow-sm">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Analyses
+          </Button>
         </Link>
       </div>
     )

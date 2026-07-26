@@ -1,13 +1,6 @@
 import { useState } from "react"
-import { Link, useLocation } from "wouter"
-import { useQueryClient } from "@tanstack/react-query"
-import {
-  useGetAnalysisStats,
-  useListAnalyses,
-  useDeleteAnalysis,
-  getListAnalysesQueryKey,
-  getGetAnalysisStatsQueryKey,
-} from "@workspace/api-client-react"
+import { Link } from "wouter"
+import { useLocalAnalyses } from "@/hooks/useLocalAnalyses"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -24,60 +17,13 @@ import {
 import { ArrowRight, BarChart3, Clock, Layers, PlusCircle, Trash2 } from "lucide-react"
 
 export default function Dashboard() {
-  const [, setLocation] = useLocation()
-  const queryClient = useQueryClient()
-  const { data: stats, isLoading: statsLoading } = useGetAnalysisStats()
-  const { data: recent, isLoading: recentLoading } = useListAnalyses()
+  const { analyses, stats, remove, removeAll } = useLocalAnalyses()
 
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null)
   const [showDeleteAll, setShowDeleteAll] = useState(false)
 
-  const { mutate: deleteAnalysis, isPending: deletingOne } = useDeleteAnalysis()
-
-  const isLoading = statsLoading || recentLoading
-
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey() })
-    queryClient.invalidateQueries({ queryKey: getGetAnalysisStatsQueryKey() })
-  }
-
-  const handleConfirmDelete = () => {
-    if (deleteTargetId === null) return
-    deleteAnalysis(
-      { id: deleteTargetId },
-      {
-        onSuccess: () => {
-          setDeleteTargetId(null)
-          invalidateAll()
-        },
-        onError: () => setDeleteTargetId(null),
-      },
-    )
-  }
-
-  const handleDeleteAll = async () => {
-    setShowDeleteAll(false)
-    try {
-      await fetch(`${import.meta.env.BASE_URL}api/analyses`, { method: "DELETE" })
-    } catch {
-      // best effort
-    }
-    invalidateAll()
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <div className="text-muted-foreground animate-pulse flex items-center gap-2">
-          <Layers className="h-5 w-5" />
-          <span>Loading dashboard...</span>
-        </div>
-      </div>
-    )
-  }
-
   // Empty state
-  if (!stats || stats.total === 0 || !recent || recent.length === 0) {
+  if (analyses.length === 0) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 md:py-24 animate-in fade-in duration-500">
         <div className="flex flex-col items-center justify-center text-center space-y-6 rounded-xl border border-dashed bg-card/50 p-12 shadow-sm">
@@ -99,7 +45,7 @@ export default function Dashboard() {
     )
   }
 
-  const recentAnalyses = recent.slice(0, 5)
+  const recentAnalyses = analyses.slice(0, 5)
 
   return (
     <>
@@ -115,8 +61,12 @@ export default function Dashboard() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleConfirmDelete}
-              disabled={deletingOne}
+              onClick={() => {
+                if (deleteTargetId !== null) {
+                  remove(deleteTargetId)
+                  setDeleteTargetId(null)
+                }
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete
@@ -137,7 +87,7 @@ export default function Dashboard() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeleteAll}
+              onClick={() => { removeAll(); setShowDeleteAll(false) }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete All
@@ -238,7 +188,7 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
-              {recent.length > 5 && (
+              {analyses.length > 5 && (
                 <div className="mt-6">
                   <Link href="/analyses" className="text-sm font-medium text-primary hover:underline underline-offset-4">
                     View all analyses &rarr;
@@ -247,7 +197,7 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
-          
+
           <Card className="md:col-span-3 shadow-sm border-border/50">
             <CardHeader>
               <CardTitle>Pattern Breakdown</CardTitle>
@@ -256,8 +206,8 @@ export default function Dashboard() {
             <CardContent>
               <div className="space-y-5">
                 {Object.entries(stats.byPattern).sort((a, b) => b[1] - a[1]).map(([pattern, count], index) => {
-                  const maxCount = Math.max(...Object.values(stats.byPattern));
-                  const percentage = (count / maxCount) * 100;
+                  const maxCount = Math.max(...Object.values(stats.byPattern))
+                  const percentage = (count / maxCount) * 100
                   return (
                     <div key={pattern} className="space-y-1.5">
                       <div className="flex items-center justify-between text-sm">
@@ -265,9 +215,9 @@ export default function Dashboard() {
                         <span className="text-muted-foreground font-mono">{count}</span>
                       </div>
                       <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-primary rounded-full transition-all duration-1000 ease-out" 
-                          style={{ width: `${percentage}%`, opacity: Math.max(0.4, 1 - index * 0.15) }} 
+                        <div
+                          className="h-full bg-primary rounded-full transition-all duration-1000 ease-out"
+                          style={{ width: `${percentage}%`, opacity: Math.max(0.4, 1 - index * 0.15) }}
                         />
                       </div>
                     </div>

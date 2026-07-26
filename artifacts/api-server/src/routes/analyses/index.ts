@@ -94,23 +94,29 @@ router.post("/analyses", async (req, res): Promise<void> => {
     return;
   }
 
-  const [inserted] = await db
-    .insert(analysesTable)
-    .values({
-      projectName: input.projectName,
-      industry: input.industry,
-      projectType: input.projectType ?? "",
-      expectedUsers: input.expectedUsers,
-      scalabilityRequirement: input.scalabilityRequirement,
-      availabilityRequirement: input.availabilityRequirement,
-      realtimeRequirement: input.realtimeRequirement,
-      selectedPattern: input.selectedPattern,
-      alternativePatterns: input.alternativePatterns,
-      result,
-    })
-    .returning();
+  // Analysis history is stored in the browser (localStorage) — no DB insert.
+  // Synthesise a full Analysis object and return it; the frontend saves it locally.
+  const synthesized = {
+    id: Date.now(),
+    projectName: input.projectName,
+    projectDescription: null,
+    industry: input.industry,
+    projectType: input.projectType ?? "",
+    expectedUsers: input.expectedUsers,
+    teamSize: null,
+    budget: null,
+    timeToMarket: null,
+    scalabilityRequirement: input.scalabilityRequirement,
+    securityRequirement: null,
+    availabilityRequirement: input.availabilityRequirement,
+    realtimeRequirement: input.realtimeRequirement,
+    selectedPattern: input.selectedPattern,
+    alternativePatterns: input.alternativePatterns,
+    result,
+    createdAt: new Date(),
+  };
 
-  res.status(201).json(CreateAnalysisResponse.parse(inserted));
+  res.status(201).json(CreateAnalysisResponse.parse(synthesized));
 });
 
 // GET /analyses/:id
